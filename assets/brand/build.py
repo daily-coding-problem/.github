@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from xml.sax.saxutils import escape
+from xml.etree import ElementTree
 
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -57,56 +58,48 @@ def identity(x, y, size=36):
     return image("avatar.png", x, y, size, size) + text(TOKENS["name"], x + size + 14, y + size * .7, 22, weight=600)
 
 
+def technology_marks(x, y, gap, size=24):
+    body = ""
+    for index, technology in enumerate(TOKENS["technologies"]):
+        icon = ElementTree.parse(ROOT / "icons" / (technology["slug"] + ".svg")).getroot()
+        paths = "".join(ElementTree.tostring(child, encoding="unicode") for child in icon if child.tag.endswith("}path"))
+        left = x + index * gap
+        body += f'<g transform="translate({left} {y}) scale({size / 24})" fill="{C["primary"]}">{paths}</g>'
+        body += text(technology["name"], left + size + 9, y + size * .72, 12, C["muted"], 500)
+    return body
+
+
 def preview():
-    body = rect(0, 0, 1200, 630, C["background"])
-    direction = TOKENS["direction"]
-    if direction == "signal":
-        body += image("source/hero.png", 545, 60, 645, 510)
-        body += identity(56, 44, 52)
-        body += text("ENCRYPTED NAME RESOLUTION", 56, 164, 12, C["primary"], 600)
-        for i, value in enumerate(TOKENS["headline"]):
-            body += text(value, 56, 252 + i * 68, 60, weight=550, max_width=520)
-        body += text(TOKENS["descriptor"], 58, 380, 19, C["muted"], 400, 485)
-        body += line(56, 461, 510, 461)
-        for i, label in enumerate(["QUERY", "PROTECT", "RESOLVE"]):
-            x = 58 + i * 156
-            body += text("0" + str(i + 1), x, 498, 12, C["primary"])
-            body += text(label, x, 526, 13, C["foreground"])
-        body += text("PRIVYDNS / PYTHON TOOLING", 56, 594, 11, C["muted"])
-    elif direction == "practice":
-        body += rect(0, 0, 14, 630, C["primary"])
-        body += identity(56, 42, 42)
-        body += text("A DAILY PRACTICE", 57, 147, 12, C["primary"], 600)
-        for i, value in enumerate(TOKENS["headline"]):
-            body += text(value, 54, 231 + i * 65, 57, weight=600, max_width=650)
-        body += text(TOKENS["descriptor"], 58, 361, 18, C["muted"], 400, 590)
-        body += image("source/hero.png", 655, 113, 500, 310)
-        body += line(56, 431, 1144, 431)
-        for i, label in enumerate(["TRY AN APPROACH", "COMPARE SOLUTIONS", "COME BACK TOMORROW"]):
-            x = 56 + i * 365
-            body += rect(x, 462, 32, 32, C["primary"] if i != 2 else C["accent"], 16)
-            body += text(str(i + 1), x + 12, 484, 16, "#FFFFFF", 600)
-            body += text(label, x + 44, 484, 12, weight=600, max_width=305)
-        body += text("STUDY PLANS  /  ALGORITHM SOLUTIONS  /  TERMINAL PRACTICE", 56, 577, 12, C["muted"], 500)
-    elif direction == "assembly":
-        for x in range(0, 1201, 40):
-            body += line(x, 0, x, 630, C["rule"])
-        for y in range(0, 631, 40):
-            body += line(0, y, 1200, y, C["rule"])
-        body += image("source/hero.png", 560, 52, 640, 514)
-        body += rect(32, 30, 526, 550, C["background"])
-        body += identity(56, 47, 46)
-        body += text("THE BUILDER'S WORKBENCH", 56, 159, 12, C["primary"], 600)
-        for i, value in enumerate(TOKENS["headline"]):
-            body += text(value, 53, 251 + i * 69, 58, weight=550, max_width=510)
-        body += text(TOKENS["descriptor"], 57, 380, 18, C["muted"], 400, 490)
-        body += line(56, 444, 518, 444, C["primary"])
-        for i, label in enumerate(["CHOOSE A CHALLENGE", "BUILD IT YOUR WAY", "UNDERSTAND THE PARTS"]):
-            body += text("0" + str(i + 1), 57, 475 + i * 31, 12, C["primary"])
-            body += text(label, 90, 475 + i * 31, 12, C["foreground"])
-        body += text("YOUBUILDIT.DEV / REAL APPLICATIONS", 56, 604, 11, C["primary"])
-    else:
-        raise ValueError(f"Unknown direction: {direction}")
+    colors = TOKENS["colors"]
+    logo = base64.b64encode((ROOT / "avatar.png").read_bytes()).decode()
+    body = f'<rect width="1200" height="630" fill="{colors["background"]}"/>'
+    body += '<rect width="12" height="630" fill="#5145DD"/>'
+    body += f'<image x="64" y="52" width="48" height="48" href="data:image/png;base64,{logo}"/>'
+    body += text(TOKENS["name"], 130, 85, 28, colors["foreground"], 600)
+    body += text("A LITTLE REASONING, EVERY DAY.", 64, 165, 12, colors["primary"], 600)
+    for index, value in enumerate(TOKENS["headline"]):
+        body += text(value, 60, 252 + index * 70, 62, colors["foreground"], 600)
+    body += text("Study the patterns.", 64, 452, 22, colors["muted"], 400)
+    body += text("Practice the reasoning.", 64, 483, 22, colors["muted"], 400)
+    body += '<rect x="600" y="151" width="536" height="346" rx="12" fill="#FFFFFF" stroke="#DDD7F4"/>'
+    body += text("BINARY SEARCH", 630, 191, 12, colors["primary"], 600)
+    body += text("Find 11 in a sorted array.", 630, 227, 20, colors["foreground"], 500)
+    values = [1, 3, 5, 7, 9, 11, 13]
+    for index, value in enumerate(values):
+        x = 630 + index * 68
+        selected = index == 3
+        body += f'<rect x="{x}" y="257" width="56" height="56" rx="6" fill="{colors["primary"] if selected else "#F0ECFC"}"/>'
+        body += text(str(value), x + 17 if value < 10 else x + 10, 293, 23, "#FFFFFF" if selected else colors["foreground"], 600)
+    body += '<path d="M868 324v24h202" fill="none" stroke="#A69ED6" stroke-width="1.5"/>'
+    body += text("11 > 7: keep the right half", 630, 370, 17, colors["muted"], 400)
+    for index, value in enumerate([9, 11, 13]):
+        x = 902 + index * 68
+        selected = value == 11
+        body += f'<rect x="{x}" y="390" width="56" height="56" rx="6" fill="{colors["primary"] if selected else "#F0ECFC"}"/>'
+        body += text(str(value), x + 17 if value < 10 else x + 10, 426, 23, "#FFFFFF" if selected else colors["foreground"], 600)
+    body += text("Compare. Narrow. Find.", 630, 473, 16, colors["primary"], 500)
+    body += '<path d="M64 542h1072" stroke="#DDD7F4"/>'
+    body += technology_marks(64, 559, 230)
     return body
 
 
