@@ -3,12 +3,12 @@
   Daily Coding Problem
 </h1>
 
-**Practice today. Think further.**
+**Practice today. Solve more tomorrow.**
 
 [Explore the solutions](https://github.com/daily-coding-problem/leetcode-study-plans) ·
 [Find a practice tool](https://github.com/daily-coding-problem/squidleet)
 
-![Daily Coding Problem — Practice today. Think further. Violet branching algorithm paths cross warm paper practice cards.](https://raw.githubusercontent.com/daily-coding-problem/.github/main/assets/brand/social-preview.png)
+![Daily Coding Problem — Practice today. Solve more tomorrow. Relevant technology logos accompany the repository-informed card.](https://raw.githubusercontent.com/daily-coding-problem/.github/main/assets/brand/social-preview.png)
 
 Build your coding interview skills through regular problem-solving. Work through
 study plans, compare approaches, and use small tools that make practice easier.

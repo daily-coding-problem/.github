@@ -4,7 +4,7 @@
 
 ## Idea and repository evidence
 
-**The practice journal.** LeetCode study plans and NeetCode solutions provide structure; Squidleet supports terminal practice; Neetleet connects problems to explanations. Paper, branching paths, numbered steps, and violet ink turn repeated problem solving into a deliberate daily ritual. Warm ivory and a small burnt-orange progress accent make the identity distinct from infrastructure and builder brands.
+The reasoning notebook. Study plans, NeetCode solutions, and terminal practice tools support deliberate problem-solving. The social card works through binary search: compare with the midpoint, narrow the range, and find the target.
 
 Reviewed on 2026-11-29: [Study plans](https://github.com/daily-coding-problem/leetcode-study-plans), [NeetCode 150](https://github.com/daily-coding-problem/neetcode-150), [Squidleet](https://github.com/daily-coding-problem/squidleet), [Neetleet](https://github.com/daily-coding-problem/neetleet), and [frontend](https://github.com/daily-coding-problem/frontend).
 
@@ -12,7 +12,7 @@ Reviewed on 2026-11-29: [Study plans](https://github.com/daily-coding-problem/le
 
 Keep the existing organization avatar unchanged, including its proportions and colors. The avatar is the identity mark; the illustration is a supporting visual, not a replacement logo. Leave at least one quarter of the avatar width as clear space. The profile uses a 40 px avatar; use 48 px or larger for standalone applications when possible. Do not redraw the logo from the generated illustration.
 
-**Promise:** Practice today. Think further.
+**Promise:** Practice today. Solve more tomorrow.
 
 **Core idea:** Small sessions. Lasting understanding.
 
@@ -22,13 +22,12 @@ Keep the existing organization avatar unchanged, including its proportions and c
 
 | Role | Hex |
 | :--- | :--- |
-| background | `#F6F0E4` |
-| foreground | `#27213B` |
-| muted | `#62596F` |
-| rule | `#D8CEBC` |
+| background | `#F7F5FF` |
+| foreground | `#211B42` |
+| muted | `#615A7E` |
+| rule | `#DDD7F4` |
 | primary | `#5145DD` |
-| surface | `#EAE2D2` |
-| accent | `#B94D24` |
+| surface | `#FFFFFF` |
 
 Use foreground for main copy, muted for supporting copy, and primary for small highlights. Rules and surfaces separate areas; they are not text colors. The unchanged avatar and illustration may contain additional legacy or material colors. The palette is a layout system, not a requirement to recolor the logo.
 
@@ -44,7 +43,7 @@ Encourage reasoning, comparison, and return visits. Avoid guaranteed interview o
 
 ## Visual direction
 
-Use the practice journal imagery. Keep one central idea, generous space, and fine detail that supports the subject. Avoid a shared template across the three organizations, pixel-art islands, generic AI gradients, stock dashboards, and unreadable fake interface text. Artwork is an original generated brand illustration; it is not a screenshot, architecture specification, or a measured product behavior.
+The reasoning notebook. Study plans, NeetCode solutions, and terminal practice tools support deliberate problem-solving. The social card works through binary search: compare with the midpoint, narrow the range, and find the target. Keep the original logo and a clear typography hierarchy. The generated artwork retained in the overview is supplementary; the social preview is an authored SVG composition, not a product screenshot.
 
 ## Assets and provenance
 
@@ -73,3 +72,9 @@ python3 scripts/check.py
 Install `rsvg-convert` from librsvg for exports. Rendering uses the retained font and local sources; generation is not needed to rebuild. Keep the pinned fontTools version and compare exports with `--check` before publishing. The standard-library validator checks integrity and links; it does not replace the render check.
 
 The organization profile references the PNG through an absolute raw GitHub URL so it resolves from the organization landing page. Committing a PNG does not set GitHub's repository-level social-preview metadata: upload `social-preview.png` in the repository's Settings → General → Social preview when that separate sharing image is needed. GitHub may cache previously rendered images.
+
+The social preview includes a compact technology-logo strip drawn from the
+repository stack in `tokens.json`. Keep the original icon sources and licenses;
+the marks identify tooling and do not imply an endorsement.
+
+The social card uses a precise, outlined SVG layout: a worked binary-search example. The overview embeds this same card.
