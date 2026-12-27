@@ -14,6 +14,10 @@ for name, digest in manifest.items():
     path = brand / name
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise SystemExit(f"Asset checksum differs: {name}")
+sources = [brand / "tokens.json"] + [path for folder in ("fonts", "icons", "source") for path in (brand / folder).iterdir()]
+for path in sources:
+    if path.relative_to(brand).as_posix() not in manifest:
+        raise SystemExit(f"Source has no checksum: {path.relative_to(brand)}")
 covers = json.loads((brand / "tokens.json").read_text())["covers"]
 exports = {"avatar": (1024, 1024), "social-preview": (1280, 640), "brand-overview": (1600, 1120)}
 exports |= {f"covers/{cover['slug']}": (800, 400) for cover in covers}

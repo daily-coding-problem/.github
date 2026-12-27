@@ -123,7 +123,7 @@ def overview():
     for x, size in [(1184, 96), (1312, 48), (1392, 32), (1456, 20)]:
         body += place(avatar(), x, 496 - size, size / 1024)
     body += rect(0, 544, 533, 576, C["cursor"])
-    for index, value in enumerate(["There’s always", "one square left", "to fill in."]):
+    for index, value in enumerate(TOKENS["promise"]):
         body += text(value, 48, 640 + index * 58, 52, C["square"], 800, -1.4, max_width=440)
     body += text("Libre Franklin, extra bold and regular", 48, 1072, 20, C["square"], max_width=440)
     body += rect(533, 544, 534, 576, C["square"])
@@ -141,19 +141,18 @@ def compositions():
     name = TOKENS["name"]
     yield "avatar", avatar, 1024, 1024, f"{name} avatar: D, C, P and one open square"
     yield "social-preview", banner, 1280, 640, f"{name}, as a crossword with one square left to fill in"
-    yield "brand-overview", overview, 1600, 1120, f"{name} brand system: {TOKENS['promise']}"
+    yield "brand-overview", overview, 1600, 1120, f"{name} brand system: {' '.join(TOKENS['promise'])}"
     for project in TOKENS["covers"]:
         yield f"covers/{project['slug']}", lambda project=project: cover(project), 800, 400, f"{project['name']}: {project['description']}"
 
 
 def render(destination, name, svg, width, height):
-    target = destination / name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.with_suffix(".svg").write_text(svg)
+    (destination / name).parent.mkdir(parents=True, exist_ok=True)
+    (destination / f"{name}.svg").write_text(svg)
     rendered = subprocess.run(
         ["rsvg-convert", "--width", str(width), "--height", str(height)], input=svg.encode(), capture_output=True, check=True
     )
-    target.with_suffix(".png").write_bytes(rendered.stdout)
+    (destination / f"{name}.png").write_bytes(rendered.stdout)
 
 
 def export(destination):
