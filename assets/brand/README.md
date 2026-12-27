@@ -1,61 +1,70 @@
 # Daily Coding Problem brand kit
 
-![Daily Coding Problem nine-panel brand system](brand-overview.png)
+![Daily Coding Problem brand overview](brand-overview.png)
 
-## Idea and repository evidence
+## Idea
 
-The reasoning notebook. Study plans, NeetCode solutions, and terminal practice tools support deliberate problem-solving. The social card works through binary search: compare with the midpoint, narrow the range, and find the target.
+The name is the logo. *Problem* and *Daily* cross *Coding* in a crossword, and
+the last square is always open, with a cursor waiting in it. A crossword is a
+puzzle people return to every day, which is the habit this project supports.
 
-Reviewed on 2026-11-29: [Study plans](https://github.com/daily-coding-problem/leetcode-study-plans), [NeetCode 150](https://github.com/daily-coding-problem/neetcode-150), [Squidleet](https://github.com/daily-coding-problem/squidleet), [Neetleet](https://github.com/daily-coding-problem/neetleet), and [frontend](https://github.com/daily-coding-problem/frontend).
+**Promise:** There’s always one square left to fill in.
+
+**Audience:** People building a problem-solving habit for coding interviews.
 
 ## Identity
 
-Keep the existing organization avatar unchanged, including its proportions and colors. The avatar is the identity mark; the illustration is a supporting visual, not a replacement logo. Leave at least one quarter of the avatar width as clear space. The profile uses a 40 px avatar; use 48 px or larger for standalone applications when possible. Do not redraw the logo from the generated illustration.
-
-**Promise:** Practice today. Solve more tomorrow.
-
-**Core idea:** Small sessions. Lasting understanding.
-
-**Audience:** For people building a problem-solving habit.
+- **Avatar:** D, C, P and one open square. Use it at 32 px or larger where you
+  can; the letters soften below that, though the violet square still reads.
+- **Wordmark:** use the crossword at 400 px wide or larger, and set the full
+  name in plain text beside it, because the open square hides the final G.
+- **Open square:** one per composition, always violet, always last in its word.
+- Keep a quarter of the avatar's width clear around it. Do not recolor, rotate
+  or fill in the open square.
 
 ## Color
 
-| Role | Hex |
-| :--- | :--- |
-| background | `#F7F5FF` |
-| foreground | `#211B42` |
-| muted | `#615A7E` |
-| rule | `#DDD7F4` |
-| primary | `#5145DD` |
-| surface | `#FFFFFF` |
+| Role | Hex | Use |
+| :--- | :--- | :--- |
+| paper | `#FFCDB8` | Backgrounds |
+| ink | `#17121F` | Lettering and square outlines |
+| square | `#FFFFFF` | Squares and alternate backgrounds |
+| cursor | `#5145DD` | The open square, and one supporting area at most |
 
-Use foreground for main copy, muted for supporting copy, and primary for small highlights. Rules and surfaces separate areas; they are not text colors. The unchanged avatar and illustration may contain additional legacy or material colors. The palette is a layout system, not a requirement to recolor the logo.
+Set text in ink on paper or white, and in white on violet.
 
-## Typography and layout
+## Typography
 
-Geist is the primary face. Use weight 550–600 for headings, 400–500 for supporting copy, and short uppercase labels for navigation or detail. Font source and its SIL Open Font License are retained in [fonts/](fonts/). Exports outline all lettering, so viewers need no installed fonts.
+Libre Franklin: weight 800 for the name, headings and letters in squares, 400 to
+500 for supporting copy. Exports outline all lettering, so viewers need no
+installed fonts.
 
-The preview is 1200 × 630, with a minimum 32 px copy safety margin. The overview is 1600 × 1120 with a 3 × 3 grid. Keep the organization name readable at thumbnail sizes and repeat the core palette across all applications. Use the SVG for resizing and the PNG for GitHub and sharing.
+## Repository covers
+
+Each cover shows a project's name, one line about it, and a short entry whose
+last letter is the open square. To add one, add it to `covers` in
+[tokens.json](tokens.json) and rebuild. Keep entries to nine letters or fewer;
+shorten a longer name to its most recognizable word.
 
 ## Voice
 
-Encourage reasoning, comparison, and return visits. Avoid guaranteed interview outcomes, invented streak metrics, and claims that an email subscription is currently operating.
-
-## Visual direction
-
-The reasoning notebook. Study plans, NeetCode solutions, and terminal practice tools support deliberate problem-solving. The social card works through binary search: compare with the midpoint, narrow the range, and find the target. Keep the original logo and a clear typography hierarchy. The generated artwork retained in the overview is supplementary; the social preview is an authored SVG composition, not a product screenshot.
+Plain and brief, like a good clue. Avoid guaranteed interview outcomes, invented
+streaks, and claims that an email subscription is currently operating.
 
 ## Assets and provenance
 
-- [Social preview](social-preview.png) and [outlined SVG](social-preview.svg).
-- [Brand overview](brand-overview.png) and [outlined SVG](brand-overview.svg).
-- [Existing avatar](avatar.png), preserved byte-for-byte from the previous kit.
-- [Original generated artwork](source/hero.png), produced with the built-in image generation tool on 2026-11-29; [exact prompt](source/prompt.txt) retained for future art direction.
-- [Tokens](tokens.json) hold the exact palette, copy, principles, and layout direction. [Build source](build.py) defines compositions.
-- [Font license](fonts/OFL.txt) and [third-party technology icon notice](icons/LICENSE.md) are retained. Technology SVGs are supporting assets rather than the main preview composition.
-- [Checksums](checksums.json) cover distributed images, artwork, prompt, tokens, fonts, and supporting icons.
+- [Avatar](avatar.png) and [SVG](avatar.svg)
+- [Banner](social-preview.png) and [SVG](social-preview.svg)
+- [Overview](brand-overview.png) and [SVG](brand-overview.svg)
+- [Covers](covers)
+- [Tokens](tokens.json) hold the palette and copy; [build.py](build.py) holds the compositions.
+- [Libre Franklin](fonts/LibreFranklin.ttf) 3.000 comes from the
+  [Google Fonts repository](https://github.com/google/fonts/tree/main/ofl/librefranklin),
+  retrieved on 2026-12-26, under the [SIL Open Font License](fonts/LibreFranklin-OFL.txt).
+- [Checksums](checksums.json) cover the exports, fonts, tokens and retained files.
 
-Existing organization marks remain the property of their owners. Font and third-party icon licenses are retained; this kit does not grant rights to third-party marks.
+The previous identity's Geist font, technology icons and illustration remain in
+`fonts/`, `icons/` and `source/` with their licenses. No current export uses them.
 
 ## Rebuild and verify
 
@@ -69,12 +78,8 @@ python3 -m venv .venv
 python3 scripts/check.py
 ```
 
-Install `rsvg-convert` from librsvg for exports. Rendering uses the retained font and local sources; generation is not needed to rebuild. Keep the pinned fontTools version and compare exports with `--check` before publishing. The standard-library validator checks integrity and links; it does not replace the render check.
+Install `rsvg-convert` from librsvg for exports. The validator checks integrity,
+dimensions and links; it does not replace the render check.
 
-The organization profile references the PNG through an absolute raw GitHub URL so it resolves from the organization landing page. Committing a PNG does not set GitHub's repository-level social-preview metadata: upload `social-preview.png` in the repository's Settings → General → Social preview when that separate sharing image is needed. GitHub may cache previously rendered images.
-
-The social preview includes a compact technology-logo strip drawn from the
-repository stack in `tokens.json`. Keep the original icon sources and licenses;
-the marks identify tooling and do not imply an endorsement.
-
-The social card uses a precise, outlined SVG layout: a worked binary-search example. The overview embeds this same card.
+The organization profile loads images through absolute raw GitHub URLs, so they
+appear once the files are on `main`. GitHub may cache earlier versions for a while.

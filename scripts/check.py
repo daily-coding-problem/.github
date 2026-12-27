@@ -14,7 +14,12 @@ for name, digest in manifest.items():
     path = brand / name
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise SystemExit(f"Asset checksum differs: {name}")
-for name, dimensions in [("social-preview", (1200, 630)), ("brand-overview", (1600, 1120))]:
+covers = json.loads((brand / "tokens.json").read_text())["covers"]
+exports = {"avatar": (1024, 1024), "social-preview": (1280, 640), "brand-overview": (1600, 1120)}
+exports |= {f"covers/{cover['slug']}": (800, 400) for cover in covers}
+for name, dimensions in exports.items():
+    if not {name + ".svg", name + ".png"} <= manifest.keys():
+        raise SystemExit(f"Export has no checksum: {name}")
     png = (brand / (name + ".png")).read_bytes()
     if png[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", png[16:24]) != dimensions:
         raise SystemExit(f"Incorrect dimensions for {name}: expected {dimensions}")
@@ -38,4 +43,4 @@ for path in ROOT.rglob("*.md"):
                 raise SystemExit(f"Missing local link in {path.relative_to(ROOT)}: {link}")
     if any(line.rstrip() != line for line in content.splitlines()):
         raise SystemExit(f"Trailing whitespace in {path.relative_to(ROOT)}")
-print(f"Validated {len(manifest)} assets, preview and overview dimensions, sharing size, SVG titles, outlined type, and local links.")
+print(f"Validated {len(manifest)} assets, {len(exports)} export dimensions, sharing size, SVG titles, outlined type, and local links.")
