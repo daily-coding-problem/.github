@@ -2,16 +2,18 @@
 
 The public organization profile is [profile/README.md](profile/README.md).
 
-This repository contains the **the practice journal** brand system: a repository-informed preview, an unchanged organization avatar, original illustration, and an editable nine-panel identity overview.
+This repository contains the **Crossword** brand system: the avatar, the banner, repository covers and a one-page overview.
 
 ![Daily Coding Problem brand overview](assets/brand/brand-overview.png)
 
 ## Brand kit
 
-- [Brand guide, evidence, usage, and provenance](assets/brand/README.md)
-- [Social preview](assets/brand/social-preview.png) — 1200 × 630 PNG
+- [Brand guide, usage and provenance](assets/brand/README.md)
+- [Avatar](assets/brand/avatar.png) — 1024 × 1024 PNG
+- [Banner and social preview](assets/brand/social-preview.png) — 1280 × 640 PNG
+- [Repository covers](assets/brand/covers) — 800 × 400 PNG
 - [Overview](assets/brand/brand-overview.png) — 1600 × 1120 PNG
-- [Palette and copy](assets/brand/tokens.json)
+- [Palette, clues and cover copy](assets/brand/tokens.json)
 - [Editable build source](assets/brand/build.py)
 
 ## Check and rebuild
@@ -24,7 +26,7 @@ python3 -m venv .venv
 ```
 
 The export step requires `rsvg-convert` from librsvg. Edit the tokens and run
-`.venv/bin/python assets/brand/build.py` to rebuild previews, overviews, and checksums.
+`.venv/bin/python assets/brand/build.py` to rebuild every export and its checksum.
 The validator uses only Python's standard library.
 
 CI and the native check verify asset integrity and local links. Before publication,
@@ -38,5 +40,6 @@ bellows verify --repository daily-coding-problem/.github --profile native \
 
 Retain the passing native receipt for the outgoing commit before pushing or merging.
 
-The committed social-preview PNG is also the upload asset for repository-level
-social preview settings; those settings are separate from the organization profile.
+Two images are set by hand in GitHub, separately from this repository's files:
+upload `avatar.png` as the organization's profile picture, and `social-preview.png`
+under a repository's Settings → General → Social preview.

@@ -1,7 +1,7 @@
-"""Build the preview and overview from the local brand sources."""
+"""Build the avatar, banner, repository covers, and overview from the local brand sources."""
 
 import argparse
-import base64
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 import hashlib
 import json
@@ -9,7 +9,6 @@ from pathlib import Path
 import subprocess
 import tempfile
 from xml.sax.saxutils import escape
-from xml.etree import ElementTree
 
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -19,152 +18,154 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parent
 TOKENS = json.loads((ROOT / "tokens.json").read_text())
 C = TOKENS["colors"]
+CURSOR = "_"
+WORDMARK_COLUMNS, WORDMARK_ROWS = 7, 6
+RETAINED = [
+    "fonts/GeistVF.woff", "fonts/OFL.txt", "source/hero.png", "source/prompt.txt", "icons/LICENSE.md",
+    "icons/python.svg", "icons/typescript.svg", "icons/react.svg", "icons/postgresql.svg",
+]
 
 
 @lru_cache(maxsize=8)
 def font_at(weight):
-    return instantiateVariableFont(TTFont(ROOT / "fonts/GeistVF.woff"), {"wght": weight})
+    return instantiateVariableFont(TTFont(ROOT / "fonts/LibreFranklin.ttf"), {"wght": weight})
 
 
-def text(value, x, y, size, color=None, weight=500, max_width=None):
+def text_width(value, size, weight, tracking=0):
     font = font_at(weight)
+    names = [font.getBestCmap()[ord(char)] for char in value]
+    return sum(font["hmtx"][name][0] for name in names) * size / font["head"].unitsPerEm + tracking * (len(value) - 1)
+
+
+def text(value, x, y, size, color=None, weight=500, tracking=0, centered=False, max_width=None):
+    font = font_at(weight)
+    width = text_width(value, size, weight, tracking)
+    if max_width is not None and width > max_width:
+        raise ValueError(f"Lettering exceeds its space: {value}")
+    if centered:
+        x -= width / 2
     glyphs = font.getGlyphSet()
-    pen = SVGPathPen(glyphs)
+    pen = SVGPathPen(glyphs, ntos=lambda number: f"{number:.2f}".rstrip("0").rstrip("."))
     scale = size / font["head"].unitsPerEm
-    start = x
     for char in value:
         name = font.getBestCmap()[ord(char)]
         glyphs[name].draw(TransformPen(pen, (scale, 0, 0, -scale, x, y)))
-        x += font["hmtx"][name][0] * scale
-    if max_width is not None and x - start > max_width:
-        raise ValueError(f"Lettering exceeds its panel: {value}")
-    return f'<path fill="{color or C["foreground"]}" d="{pen.getCommands()}"/>'
+        x += font["hmtx"][name][0] * scale + tracking
+    return f'<path fill="{color or C["ink"]}" d="{pen.getCommands()}"/>'
 
 
-def rect(x, y, width, height, fill, radius=0):
-    return f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{radius}" fill="{fill}"/>'
+def rect(x, y, width, height, fill, stroke=0):
+    outline = f' stroke="{C["ink"]}" stroke-width="{stroke:g}"' if stroke else ""
+    return f'<rect x="{x:g}" y="{y:g}" width="{width:g}" height="{height:g}" fill="{fill}"{outline}/>'
 
 
-def line(x1, y1, x2, y2, color=None):
-    return f'<path d="M{x1} {y1}H{x2}" stroke="{color or C["rule"]}"/>' if y1 == y2 else f'<path d="M{x1} {y1}L{x2} {y2}" stroke="{color or C["rule"]}"/>'
+def place(body, x, y, scale=1):
+    return f'<g transform="translate({x:g} {y:g}) scale({scale:g})">{body}</g>'
 
 
-def image(name, x, y, width, height):
-    data = base64.b64encode((ROOT / name).read_bytes()).decode()
-    return f'<image x="{x}" y="{y}" width="{width}" height="{height}" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{data}"/>'
+def square(x, y, size, letter, number=""):
+    is_cursor = letter == CURSOR
+    body = rect(x, y, size, size, C["cursor"] if is_cursor else C["square"], max(2, round(size * .035)))
+    if number:
+        body += text(number, x + size * .09, y + size * .27, size * .2, weight=600)
+    if is_cursor:
+        return body + rect(x + size * .24, y + size * .7, size * .52, size * .1, C["square"])
+    return body + text(letter, x + size / 2, y + size * .74, size * .66, weight=800, centered=True)
 
 
-def identity(x, y, size=36):
-    return image("avatar.png", x, y, size, size) + text(TOKENS["name"], x + size + 14, y + size * .7, 22, weight=600)
+def wordmark(size):
+    """CODING runs down through PROBLEM and DAILY; its last square waits for an answer."""
+    letters = {(2, row): letter for row, letter in enumerate("CODIN" + CURSOR)}
+    letters |= {(column, 1): letter for column, letter in enumerate("PROBLEM")}
+    letters |= {(column, 3): letter for column, letter in enumerate("DAILY")}
+    numbers = {(2, 0): "1", (0, 1): "2", (0, 3): "3"}
+    return "".join(
+        square(column * size, row * size, size, letter, numbers.get((column, row), ""))
+        for (column, row), letter in sorted(letters.items(), key=lambda item: item[0][::-1])
+    )
 
 
-def technology_marks(x, y, gap, size=24):
-    body = ""
-    for index, technology in enumerate(TOKENS["technologies"]):
-        icon = ElementTree.parse(ROOT / "icons" / (technology["slug"] + ".svg")).getroot()
-        paths = "".join(ElementTree.tostring(child, encoding="unicode") for child in icon if child.tag.endswith("}path"))
-        left = x + index * gap
-        body += f'<g transform="translate({left} {y}) scale({size / 24})" fill="{C["primary"]}">{paths}</g>'
-        body += text(technology["name"], left + size + 9, y + size * .72, 12, C["muted"], 500)
+def avatar():
+    size, inset = 394, 118
+    body = rect(0, 0, 1024, 1024, C["paper"])
+    for index, letter in enumerate("DCP" + CURSOR):
+        body += square(inset + index % 2 * size, inset + index // 2 * size, size, letter)
     return body
 
 
-def preview():
-    colors = TOKENS["colors"]
-    logo = base64.b64encode((ROOT / "avatar.png").read_bytes()).decode()
-    body = f'<rect width="1200" height="630" fill="{colors["background"]}"/>'
-    body += '<rect width="12" height="630" fill="#5145DD"/>'
-    body += f'<image x="64" y="52" width="48" height="48" href="data:image/png;base64,{logo}"/>'
-    body += text(TOKENS["name"], 130, 85, 28, colors["foreground"], 600)
-    body += text("A LITTLE REASONING, EVERY DAY.", 64, 165, 12, colors["primary"], 600)
-    for index, value in enumerate(TOKENS["headline"]):
-        body += text(value, 60, 252 + index * 70, 62, colors["foreground"], 600)
-    body += text("Study the patterns.", 64, 452, 22, colors["muted"], 400)
-    body += text("Practice the reasoning.", 64, 483, 22, colors["muted"], 400)
-    body += '<rect x="600" y="151" width="536" height="346" rx="12" fill="#FFFFFF" stroke="#DDD7F4"/>'
-    body += text("BINARY SEARCH", 630, 191, 12, colors["primary"], 600)
-    body += text("Find 11 in a sorted array.", 630, 227, 20, colors["foreground"], 500)
-    values = [1, 3, 5, 7, 9, 11, 13]
-    for index, value in enumerate(values):
-        x = 630 + index * 68
-        selected = index == 3
-        body += f'<rect x="{x}" y="257" width="56" height="56" rx="6" fill="{colors["primary"] if selected else "#F0ECFC"}"/>'
-        body += text(str(value), x + 17 if value < 10 else x + 10, 293, 23, "#FFFFFF" if selected else colors["foreground"], 600)
-    body += '<path d="M868 324v24h202" fill="none" stroke="#A69ED6" stroke-width="1.5"/>'
-    body += text("11 > 7: keep the right half", 630, 370, 17, colors["muted"], 400)
-    for index, value in enumerate([9, 11, 13]):
-        x = 902 + index * 68
-        selected = value == 11
-        body += f'<rect x="{x}" y="390" width="56" height="56" rx="6" fill="{colors["primary"] if selected else "#F0ECFC"}"/>'
-        body += text(str(value), x + 17 if value < 10 else x + 10, 426, 23, "#FFFFFF" if selected else colors["foreground"], 600)
-    body += text("Compare. Narrow. Find.", 630, 473, 16, colors["primary"], 500)
-    body += '<path d="M64 542h1072" stroke="#DDD7F4"/>'
-    body += technology_marks(64, 559, 230)
-    return body
+def banner():
+    body = rect(0, 0, 1280, 640, C["paper"])
+    body += text("Daily Coding", 64, 244, 76, weight=800, tracking=-2.5, max_width=480)
+    body += text("Problem", 64, 318, 76, weight=800, tracking=-2.5, max_width=480)
+    for index, (position, clue) in enumerate(TOKENS["clues"]):
+        baseline = 392 + index * 44
+        body += text(position, 64, baseline, 25, weight=800)
+        body += text(clue, 184, baseline, 25, weight=400, max_width=360)
+    size = 90
+    return body + place(wordmark(size), 1280 - 60 - WORDMARK_COLUMNS * size, (640 - WORDMARK_ROWS * size) / 2)
+
+
+def cover(project):
+    body = rect(2, 2, 796, 396, C[project["background"]], 4)
+    body += text(project["name"], 40, 84, 52, weight=800, tracking=-.8, max_width=720)
+    body += text(project["description"], 40, 134, 34, weight=500, max_width=720)
+    entry = project["entry"][:-1] + CURSOR
+    size = min(92, 712 / len(entry))
+    return body + "".join(
+        square(42 + index * size, 352 - size, size, letter, "" if index else "1") for index, letter in enumerate(entry)
+    )
 
 
 def overview():
-    body = rect(0, 0, 1600, 1120, "#202123")
-    width, height = 504, 336
-    for row in range(3):
-        for col in range(3):
-            x, y = 28 + col * 520, 36 + row * 352
-            panel = rect(0, 0, width, height, C["background"])
-            number = row * 3 + col
-            panel += text("0" + str(number + 1) + " / " + TOKENS["panelLabels"][number], 24, 30, 11, C["muted"], 500)
-            if number == 0:
-                panel += image("avatar.png", 24, 77, 96, 96)
-                panel += text(TOKENS["name"], 24, 222, 30, weight=600, max_width=456)
-                panel += text(TOKENS["concept"], 24, 282, 15, C["primary"], 500, 456)
-            elif number == 1:
-                panel += image("source/hero.png", 20, 47, 464, 270)
-            elif number == 2:
-                panel += '<g transform="translate(20 65) scale(.386)">' + preview() + '</g>'
-            elif number == 3:
-                for i, value in enumerate(TOKENS["headline"]):
-                    panel += text(value, 24, 141 + i * 52, 39, weight=550, max_width=456)
-                panel += text(TOKENS["audience"], 24, 282, 15, C["muted"], 400, 456)
-            elif number == 4:
-                for i, (name, color) in enumerate(C.items()):
-                    swatch_col, swatch_row = i % 4, i // 4
-                    sx, sy = 24 + swatch_col * 117, 65 + swatch_row * 125
-                    panel += rect(sx, sy, 105, 64, color, 5)
-                    panel += text(name.upper(), sx, sy + 84, 10, C["muted"])
-                    panel += text(color.upper(), sx, sy + 102, 11)
-            elif number == 5:
-                panel += text("Geist", 24, 146, 72, weight=550)
-                panel += text("Aa Bb Cc 012345", 24, 205, 27, C["primary"])
-                panel += text("Clear headings. Short labels.", 24, 268, 15, C["muted"])
-                panel += text("Outlined exports. Licensed source.", 24, 295, 15, C["muted"])
-            elif number == 6:
-                panel += rect(58, 70, 390, 218, C["surface"], 12)
-                panel += image("avatar.png", 83, 92, 60, 60)
-                panel += text(TOKENS["name"], 83, 195, 24, weight=600, max_width=340)
-                panel += line(83, 223, 420, 223, C["primary"])
-                panel += text(TOKENS["cardLabel"], 83, 255, 13, C["primary"])
-            elif number == 7:
-                for i, value in enumerate(TOKENS["principles"]):
-                    panel += text("0" + str(i + 1), 24, 106 + i * 76, 12, C["primary"])
-                    panel += text(value, 62, 110 + i * 76, 23, max_width=418)
-                    panel += line(24, 137 + i * 76, 480, 137 + i * 76)
-            elif number == 8:
-                for i, value in enumerate(TOKENS["applications"]):
-                    panel += rect(24, 68 + i * 71, 456, 52, C["surface"], 8)
-                    panel += text(value, 42, 101 + i * 71, 17, max_width=420)
-            body += f'<g transform="translate({x} {y})">{panel}</g>'
+    body = place(banner(), 0, 0, .85)
+    body += rect(1088, 0, 512, 544, C["square"])
+    body += place(avatar(), 1184, 64, 320 / 1024)
+    for x, size in [(1184, 96), (1312, 48), (1392, 32), (1456, 20)]:
+        body += place(avatar(), x, 496 - size, size / 1024)
+    body += rect(0, 544, 533, 576, C["cursor"])
+    for index, value in enumerate(TOKENS["promise"]):
+        body += text(value, 48, 640 + index * 58, 52, C["square"], 800, -1.4, max_width=440)
+    body += text("Libre Franklin, extra bold and regular", 48, 1072, 20, C["square"], max_width=440)
+    body += rect(533, 544, 534, 576, C["square"])
+    for index, (name, color) in enumerate(C.items()):
+        y = 592 + index * 124
+        body += rect(581, y, 96, 96, color, 3)
+        body += text(name.capitalize(), 705, y + 44, 28, weight=800) + text(color, 705, y + 76, 22, weight=400)
+    body += rect(1067, 544, 533, 576, C["paper"])
+    for index, project in enumerate(TOKENS["covers"][:2]):
+        body += place(cover(project), 1115, 592 + index * 248, .54)
     return body
 
 
-def write_svg(destination, name, body, width, height, title):
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title"><title id="title">{escape(title)}</title>{body}</svg>\n'
-    (destination / (name + ".svg")).write_text(svg)
-    rendered = subprocess.run(["rsvg-convert", "--width", str(width), "--height", str(height)], input=svg.encode(), capture_output=True, check=True)
-    (destination / (name + ".png")).write_bytes(rendered.stdout)
+def compositions():
+    name = TOKENS["name"]
+    yield "avatar", avatar, 1024, 1024, f"{name} avatar: D, C, P and one open square"
+    yield "social-preview", banner, 1280, 640, f"{name}, as a crossword with one square left to fill in"
+    yield "brand-overview", overview, 1600, 1120, f"{name} brand system: {' '.join(TOKENS['promise'])}"
+    for project in TOKENS["covers"]:
+        yield f"covers/{project['slug']}", lambda project=project: cover(project), 800, 400, f"{project['name']}: {project['description']}"
+
+
+def render(destination, name, svg, width, height):
+    (destination / name).parent.mkdir(parents=True, exist_ok=True)
+    (destination / f"{name}.svg").write_text(svg)
+    rendered = subprocess.run(
+        ["rsvg-convert", "--width", str(width), "--height", str(height)], input=svg.encode(), capture_output=True, check=True
+    )
+    (destination / f"{name}.png").write_bytes(rendered.stdout)
 
 
 def export(destination):
-    write_svg(destination, "social-preview", preview(), 1200, 630, TOKENS["name"] + ". " + " ".join(TOKENS["headline"]))
-    write_svg(destination, "brand-overview", overview(), 1600, 1120, TOKENS["name"] + " brand system: " + TOKENS["concept"])
+    jobs = []
+    for name, compose, width, height, title in compositions():
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">'
+            f'<title id="title">{escape(title)}</title>{compose()}</svg>\n'
+        )
+        jobs.append((destination, name, svg, width, height))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda job: render(*job), jobs))
+    return [name + suffix for _, name, *_ in jobs for suffix in (".svg", ".png")]
 
 
 if __name__ == "__main__":
@@ -173,14 +174,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.check:
         with tempfile.TemporaryDirectory() as temporary:
-            export(Path(temporary))
-            for path in Path(temporary).iterdir():
-                if path.read_bytes() != (ROOT / path.name).read_bytes():
-                    raise SystemExit(f"Stale export: {path.name}")
-        print("Preview and brand overview match their sources.")
+            for name in export(Path(temporary)):
+                if (Path(temporary) / name).read_bytes() != (ROOT / name).read_bytes():
+                    raise SystemExit(f"Stale export: {name}")
+        print("Every export matches its sources.")
     else:
-        export(ROOT)
-        assets = ["avatar.png", "social-preview.svg", "social-preview.png", "brand-overview.svg", "brand-overview.png", "fonts/GeistVF.woff", "fonts/OFL.txt", "source/hero.png", "source/prompt.txt", "tokens.json", "icons/LICENSE.md"]
-        assets += ["icons/" + technology["slug"] + ".svg" for technology in TOKENS["technologies"]]
+        assets = export(ROOT) + ["fonts/LibreFranklin.ttf", "fonts/LibreFranklin-OFL.txt", "tokens.json", *RETAINED]
         manifest = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in assets}
         (ROOT / "checksums.json").write_text(json.dumps(manifest, indent=2) + "\n")
