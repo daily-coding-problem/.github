@@ -24,22 +24,32 @@ the problem until you can explain it.
 
 ## Behind the daily problem
 
+<a href="https://github.com/daily-coding-problem/dcp"><img src="https://raw.githubusercontent.com/daily-coding-problem/.github/main/assets/brand/covers/dcp.png" width="49%" alt="Daily Problem: the whole system on your computer"></a>
+
+[**dcp**](https://github.com/daily-coding-problem/dcp) holds the whole system that sends one
+problem a day by email. With [Docker](https://docs.docker.com/get-docker/) it
+runs on your computer, without accounts or keys:
+
+```sh
+git clone https://github.com/daily-coding-problem/dcp.git
+cd dcp
+docker compose up --build
+```
+
+| Part | What it does |
+| :--- | :--- |
+| [**Website**](https://github.com/daily-coding-problem/dcp/tree/main/apps/web) | Shows the curriculum and a sample problem, and takes sign-ups. |
+| [**Server**](https://github.com/daily-coding-problem/dcp/tree/main/apps/server) | Chooses, writes and sends the daily emails and their solutions. |
+| [**Database**](https://github.com/daily-coding-problem/dcp/tree/main/database) | Holds problems, study plans, subscribers and scheduled jobs. |
+| [**Importer**](https://github.com/daily-coding-problem/dcp/tree/main/tools/importer) | Brings in problems and study plans from LeetCode. |
+
+## Other tools
+
 | Project | What it does |
 | :--- | :--- |
-| [**Frontend**](https://github.com/daily-coding-problem/frontend) | The website: curriculum, sample problem and sign-up. |
-| [**API Service**](https://github.com/daily-coding-problem/api-service) | Serves problems and study plans from PostgreSQL. |
-| [**Email Service**](https://github.com/daily-coding-problem/email-service) | Turns a problem into a finished HTML email. |
-| [**Mail Service**](https://github.com/daily-coding-problem/mail-service) | Returns a finished email for one problem, or a random one. |
-| [**LeetCode Scraper**](https://github.com/daily-coding-problem/leetcode-scraper) | Saves problems and study plans to the database. |
-| [**Database**](https://github.com/daily-coding-problem/database) | Holds the schema for problems, study plans and scheduled jobs. |
-| [**Postfix Mail Server**](https://github.com/daily-coding-problem/postfix-mail-server) | Accepts mail from the other services and queues it. |
-
-There are also tools for working with ChatGPT: a
-[service](https://github.com/daily-coding-problem/chatgpt-service) and
-[Spring Boot starter](https://github.com/daily-coding-problem/chatgpt-springboot-starter),
-a [scraper](https://github.com/daily-coding-problem/chatgpt-scraper) with its
-[library](https://github.com/daily-coding-problem/chatgpt-scraper-lib), and an
-[accounts serializer](https://github.com/daily-coding-problem/accounts-serializer).
+| [**Postfix Mail Server**](https://github.com/daily-coding-problem/postfix-mail-server) | Runs a mail server in Docker for other programs to send through. |
+| [**ChatGPT Spring Boot Starter**](https://github.com/daily-coding-problem/chatgpt-springboot-starter) | Adds ChatGPT to a Spring Boot application. |
+| [**ChatGPT Scraper**](https://github.com/daily-coding-problem/chatgpt-scraper) | Sends prompts to ChatGPT through a browser. It has a [library](https://github.com/daily-coding-problem/chatgpt-scraper-lib) and an [accounts serializer](https://github.com/daily-coding-problem/accounts-serializer). |
 
 Have a correction or a different approach? Open an issue or pull request in the
 project it belongs to.
